@@ -31,7 +31,20 @@ because the platform downscales photos).
 3. Send via Bale Bot API (endpoint `tapi.bale.ai`, Telegram-compatible).
 4. Verify `ok:true` + integer `message_id`.
 
-## Render script (adapt HEADERS/ROWS/COLS)
+## Render script
+
+**Preferred: `scripts/render_table.py`** in this skill — import it and pass data:
+
+```python
+import sys; sys.path.insert(0, "/home/oem/.hermes/skills/productivity/table-as-image/scripts")
+from render_table import render, send_bale
+p = render(HEADERS, ROWS, COLS, TITLE, FOOTER, "/tmp/table.png", rtl=True, SHADE_TOP_ROWS=4)
+send_bale(p, "<chat_id>", "caption")
+```
+
+Key geometry rules baked in: one uniform zebra alternation for every row (emphasis rows get a green accent bar on the leading edge and green text — never a darker fill, a single tinted row reads as "too dark"); row tops recorded during layout so separators cannot drift; horizontal row lines default OFF; `★` cells rendered with DejaVu (Vazirmatn has no U+2605); footer height measured, not guessed; `send_bale` takes the chat id from `BALE_CHAT_ID` (env or ~/.hermes/.env) so no id is ever hardcoded.
+
+The inline version below is the original reference (adapt HEADERS/ROWS/COLS):
 
 ```python
 # -*- coding: utf-8 -*-
@@ -168,6 +181,9 @@ for method, field, cap in [("sendPhoto", "photo", "جدول"),
 ```
 
 ## Pitfalls
+- **Never tint a subset of rows**: giving the first N rows a different fill breaks the zebra rhythm and one row ends up looking "too dark" (user-reported). Emphasise rows with an edge accent bar + darker text colour only, keeping one uniform white/light-green alternation across the whole table.
+- **Separator drift on long tables (root cause of lines cutting through text)**: the original script advanced `y += rhs[ri]` while computing separator positions with `row_y += rh_ + LINE`. The `+ LINE` accumulated per row, so on long tables the horizontal rules walked down into the cell text. Fix = never compute separator positions independently of layout: record `row_tops` during the layout pass and draw from those values, or turn row lines off (alternating shading already separates rows). Use `scripts/render_table.py`.
+- **Missing glyphs render as blank, not as boxes**: `★` (U+2605) does not exist in Vazirmatn — star cells came out empty. Render symbol-only cells with DejaVuSans, and don't put such glyphs in the title/footer.
 - **RTL shaping**: Persian needs raqm → check `PIL.features.check('raqm')` is True.
   Without raqm letters render disconnected; fallback = `arabic_reshaper` + `python-bidi`.
 - Use the **FD (Farsi-Digits) Vazirmatn** variant so Persian digits render natively.
