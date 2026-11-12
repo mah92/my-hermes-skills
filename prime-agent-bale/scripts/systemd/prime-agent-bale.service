@@ -1,0 +1,18 @@
+[Unit]
+Description=Bale <-> Prime Agent bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__PREFIX__
+ExecStart=__PREFIX__/start.sh
+Restart=always
+RestartSec=10
+KillMode=mixed
+TimeoutStopSec=20
+StandardOutput=append:__PREFIX__/bridge.log
+StandardError=append:__PREFIX__/bridge.log
+
+[Install]
+WantedBy=default.target

@@ -1,15 +1,15 @@
 ---
-name: prime-voice-gateway
-description: Use when building or running a microphone → ASR → agent → TTS voice loop (Prime Agent, Shenava-Koochik, Chatterbox), especially with a hardware-mute speakerphone.
+name: prime-agent-voice
+description: Use when Prime Agent must hear and speak: microphone → Shenava-Koochik ASR → Prime Agent → Chatterbox TTS, ending the utterance on hardware-mute silence.
 version: 1.0.0
 category: software-development
 metadata:
   hermes:
     tags: [prime-agent, voice, asr, shenava, tts, chatterbox, pulseaudio, alsa, usb-mic, plugin]
-    related_skills: [prime-agent-harness, chatterbox-fa-tts, hermes-persian-stt, bale-standalone-bot]
+    related_skills: [prime-agent-harness, prime-agent-bale, chatterbox-fa-tts, hermes-persian-stt]
 ---
 
-# Prime Voice — microphone gateway for Prime Agent
+# Prime Agent — voice gateway (microphone and speaker)
 
 A local voice channel for Prime Agent with no chat platform in the loop:
 
@@ -27,7 +27,8 @@ The device's hardware mute button does not mute in software: a USB conference mi
 end-of-utterance signal — no wake word and no push-to-talk key needed.
 
 Deliverables live in `scripts/` (the whole working implementation) and are
-installed by `scripts/install.sh`. Default target `~/AI/prime-voice`.
+installed by `scripts/install.sh`. Default target `~/AI/prime-voice`; the Bale
+side of Prime Agent is a separate skill, `prime-agent-bale`.
 
 ## Install
 
@@ -94,10 +95,10 @@ transcribing|thinking|speaking|error`), `on_partial`, `on_utterance`, `on_answer
 `on_error`. `prime_voice.plugin.create_plugin(config_path, hooks)` gives
 `start()/stop()/status()` for embedding in a gateway host.
 
-## Defaults for this box
+## Defaults
 
-- Speakerphone: Anker PowerConf on USB → `alsa:plughw:2,0` (card index may move;
-  re-run `detect_source.py`).
+- Speakerphone: a USB conference mic such as the Anker PowerConf →
+  `alsa:plughw:<card>,0` (card index may move; re-run `detect_source.py`).
 - Model pair: `mah92/...shenava-koochik-v1.0-streaming-int8...` +
   `...non-streaming-int8...`; ~132 MB each.
 - Agent: `avalai` / `deepseek-flash`, session in `work/.sessions`.

@@ -1,0 +1,16 @@
+[Unit]
+Description=Prime Agent voice gateway (mic -> ASR -> agent -> TTS)
+After=sound.target pulseaudio.service
+Wants=pulseaudio.service
+
+[Service]
+Type=simple
+WorkingDirectory=__PREFIX__
+Environment=PRIME_VOICE_PYTHON=__PYTHON__
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__PREFIX__/run.sh run
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

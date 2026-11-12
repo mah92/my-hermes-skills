@@ -111,7 +111,7 @@ fi
 if [[ $INSTALL_SERVICE -eq 1 ]]; then
   say "systemd user unit"
   mkdir -p "$HOME/.config/systemd/user"
-  sed "s#/home/oem/AI/prime-voice#$PREFIX#g; s#/home/oem#$HOME#g" \
+  sed "s#__PREFIX__#$PREFIX#g; s#__PYTHON__#$PY#g" \
     "$HERE/systemd/prime-voice.service" > "$HOME/.config/systemd/user/prime-voice.service"
   systemctl --user daemon-reload
   systemctl --user enable --now prime-voice.service
