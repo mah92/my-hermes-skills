@@ -206,6 +206,8 @@ class EnergyGate:
         self.min_speech_db = float(cfg["min_speech_db"])
         self.margin_db = float(cfg["speech_margin_db"])
         self.onset_frames = int(cfg["speech_onset_frames"])
+        # a loud room must not push the threshold above speech peaks
+        self.max_threshold_db = float(cfg.get("max_threshold_db", -18.0))
         self.noise_floor_db = self.min_speech_db
         self.threshold_db = self.min_speech_db
         self._above = 0
@@ -218,14 +220,20 @@ class EnergyGate:
         if floor <= -170:  # digital silence: source is muted
             floor = -90.0
         self.noise_floor_db = floor
-        self.threshold_db = max(self.min_speech_db, floor + self.margin_db)
+        self.threshold_db = self._threshold(floor)
 
     def update_noise(self, level_db: float, speaking: bool) -> None:
         if speaking or level_db <= -170:
             return
         if level_db < self.threshold_db:
             self.noise_floor_db = 0.98 * self.noise_floor_db + 0.02 * level_db
-            self.threshold_db = max(self.min_speech_db, self.noise_floor_db + self.margin_db)
+            self.threshold_db = self._threshold(self.noise_floor_db)
+
+    def _threshold(self, floor_db: float) -> float:
+        wanted = max(self.min_speech_db, floor_db + self.margin_db)
+        capped = min(wanted, self.max_threshold_db)
+        # never sit at/below the measured noise floor
+        return max(capped, floor_db + 3.0)
 
     def is_voice(self, level_db: float) -> bool:
         if level_db >= self.threshold_db:

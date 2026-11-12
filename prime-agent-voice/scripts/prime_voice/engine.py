@@ -14,6 +14,7 @@ from .agent import PrimeAgent
 from .asr import AsrPipeline
 from .audio import AudioSource, EnergyGate, SourceSpec, UtteranceSegmenter, dbfs
 from .commands import RESET_PHRASES, is_reset
+from .denoise import HushDenoiser
 from .tts import ChatterboxTts
 
 log = logging.getLogger("prime_voice.engine")
@@ -84,6 +85,10 @@ class VoiceEngine:
         self.asr = AsrPipeline(cfg["asr"])
         self.agent = PrimeAgent(cfg["agent"])
         self.tts = ChatterboxTts(cfg["tts"])
+        self.denoiser = HushDenoiser(cfg.get("denoise") or {}, self.rate)
+        if self.denoiser.enabled:
+            log.info("hush denoiser: %s", self.denoiser.binary if self.denoiser.available()
+                     else "enabled but binary not found -- running without denoising")
         self._queue: queue.Queue = queue.Queue()
         self._busy = threading.Event()
         self._stop = threading.Event()
@@ -121,6 +126,7 @@ class VoiceEngine:
 
     def _handle(self, item: dict) -> None:
         audio: np.ndarray = item["audio"]
+        audio = self.denoiser.enhance(audio)
         self.hooks.state("transcribing", speech_ms=item["speech_ms"], reason=item["reason"])
         text = self.asr.finish(audio)
         if not text:

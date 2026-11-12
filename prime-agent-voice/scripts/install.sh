@@ -51,6 +51,17 @@ else:
     print("  all present (sherpa-onnx, numpy, soundfile, scipy)")
 EOF
 
+say "2b/6 hush denoiser (optional)"
+HUSH=""
+for c in "$HOME/hermes_files/hermes-persian-stt/models/hush_cpp/build/hush_enhance_onnx" \
+         "$HOME/hermes_files/hush_cpp/build/hush_enhance_onnx" \
+         "$HOME/Basir/SpeakerSeparation/Hush/hush_cpp/build/hush_enhance_onnx" \
+         /usr/local/bin/hush_enhance_onnx; do
+  [[ -x "$c" ]] && HUSH="$c" && break
+done
+if [[ -n "$HUSH" ]]; then echo "  found: $HUSH"
+else warn "not found; transcription still works, just without denoising (see references/models.md)"; fi
+
 say "3/6 code -> $PREFIX"
 mkdir -p "$PREFIX"/{logs,cache/tts,work/.sessions,models}
 cp -r "$HERE/prime_voice" "$PREFIX/"

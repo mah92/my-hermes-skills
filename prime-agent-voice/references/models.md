@@ -69,6 +69,37 @@ LD_LIBRARY_PATH=~/Basir/TTS/ChatterboxFA/engine \
 If the engine is missing, the voice loop still transcribes and answers; only the
 spoken reply fails (`tts.command` error), and the text answer is logged.
 
+## 2b. Denoiser — Hush (optional, ONNX)
+
+Meta's Hush speech enhancer, run as a tiny C++/ONNX binary before the final ASR
+pass. Three models plus a config:
+
+| file | size |
+|---|---|
+| `enc.onnx` | ~1.9 MiB |
+| `erb_dec.onnx` | ~1.9 MiB |
+| `df_dec.onnx` | ~5.4 MiB |
+| `config.ini`, `version.txt` | small |
+
+Source: `facebookresearch/hush` (reference) and `facebook/hush` (weights); the
+C++ runner is `hush_cpp` (bundled in the `hermes-persian-stt` skill under
+`models/hush_cpp/`). Build:
+
+```bash
+cd <hush_cpp>
+mkdir -p build && cd build
+cmake .. -DONNX_RUNTIME_LIB=/usr/local/lib/libonnxruntime.so \
+         -DONNX_RUNTIME_INCLUDE=/usr/local/include/onnxruntime
+make -j"$(nproc)"
+./hush_enhance_onnx ../test_audios/sample_00006_raw.wav /tmp/out.wav; echo $?
+```
+
+Prerequisite: ONNX Runtime (`ldconfig -p | grep libonnxruntime`) plus the C++
+headers. Set `HUSH_BIN` or `denoise.binary` if the build lives elsewhere; if the
+binary is missing the voice loop keeps working and simply skips denoising.
+
+Cost: ~0.13 s for 4 s of audio, single-threaded, CPU.
+
 ## 3. Prime Agent
 
 `prime-agent` on PATH plus a provider/model in `~/.prime/agent/models.json`.

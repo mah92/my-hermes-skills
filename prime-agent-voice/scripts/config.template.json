@@ -16,7 +16,8 @@
     "min_utterance_ms": 400,
     "max_utterance_s": 30,
     "echo_guard_ms": 450,
-    "pre_roll_ms": 300
+    "pre_roll_ms": 300,
+    "max_threshold_db": -18.0
   },
   "asr": {
     "streaming_dir": "__PREFIX__/models/shenava-streaming",
@@ -58,5 +59,11 @@
   "log": {
     "file": "logs/prime-voice.log",
     "level": "INFO"
+  },
+  "denoise": {
+    "enabled": true,
+    "engine": "hush",
+    "binary": "",
+    "timeout_s": 15
   }
 }

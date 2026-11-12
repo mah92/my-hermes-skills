@@ -156,3 +156,16 @@ def test_reset_keyword_ignores_sentences():
     for phrase in ("امروز از نو شروع کردم", "جلسه جدید چطور بود؟",
                    "از نون سنگک خریدم", "سلام"):
         assert not is_reset(phrase), phrase
+
+
+def test_loud_room_threshold_is_capped():
+    gate = EnergyGate(cfg())
+    gate.calibrate([-20.0] * 20)
+    assert gate.threshold_db <= -17.0          # capped near max_threshold_db
+    assert gate.threshold_db > gate.noise_floor_db
+
+
+def test_quiet_room_threshold_unchanged():
+    gate = EnergyGate(cfg())
+    gate.calibrate([-55.0] * 20)
+    assert gate.threshold_db == pytest.approx(-46.0)   # floor + margin

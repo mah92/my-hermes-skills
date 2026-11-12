@@ -33,6 +33,19 @@ for d in shenava-streaming shenava-offline; do
   fi
 done
 
+echo "== hush denoiser (optional)"
+HUSH="$("$PY" - <<'PY'
+import os, sys
+sys.path.insert(0, os.getcwd())
+try:
+    from prime_voice.denoise import default_binary
+    print(default_binary())
+except Exception as exc:
+    print("")
+PY
+)"
+[[ -n "$HUSH" ]] && ok "$HUSH" || bad "hush binary not found (voice loop runs without it)"
+
 echo "== prime-agent"
 command -v prime-agent >/dev/null && ok "$(command -v prime-agent)" || bad "prime-agent not on PATH"
 [[ -f "$HOME/.prime/agent/models.json" ]] && ok "~/.prime/agent/models.json" || bad "no ~/.prime/agent/models.json"

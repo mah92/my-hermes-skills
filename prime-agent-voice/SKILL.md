@@ -101,6 +101,46 @@ spoken confirmation in the config:
 Add a command by extending `commands.py` (pure function, unit-tested) rather than
 putting string checks in the capture loop.
 
+## Denoising (Hush)
+
+The utterance is denoised before the offline ASR pass with Meta's Hush, run as a
+small ONNX binary (`hush_enhance_onnx <in.wav> <out.wav>`, 16 kHz mono PCM16,
+~0.13 s for 4 s of audio). Only the final pass is denoised: streaming partials
+are display-only and per-frame denoising would add latency for nothing.
+
+```json
+"denoise": {"enabled": true, "binary": "", "timeout_s": 15}
+```
+
+`binary: ""` resolves `$HUSH_BIN`, then the usual local builds
+(`~/hermes_files/hermes-persian-stt/models/hush_cpp/build/hush_enhance_onnx`,
+`~/hermes_files/hush_cpp/...`, `~/Basir/SpeakerSeparation/Hush/...`,
+`/usr/local/bin/hush_enhance_onnx`). Missing, failing or slow binary is never
+fatal: `HushDenoiser.enhance()` logs once and returns the raw audio, so speech
+still transcribes without denoising.
+
+Build it (needs ONNX Runtime dev files):
+
+```bash
+cd <hush_cpp>
+mkdir -p build && cd build
+cmake .. -DONNX_RUNTIME_LIB=/usr/local/lib/libonnxruntime.so \
+         -DONNX_RUNTIME_INCLUDE=/usr/local/include/onnxruntime
+make -j"$(nproc)"
+./hush_enhance_onnx ../test_audios/sample_00006_raw.wav /tmp/out.wav; echo $?
+```
+
+Measured on a Persian sentence with added white noise: at 0 dB SNR raw ASR
+produced gibberish and the Hush-cleaned utterance was mostly readable; at 5 dB
+SNR both were correct. Do not claim a fixed WER gain — it is noise-type dependent.
+
+Denoising does not fix the segmenter: the energy gate still decides *where*
+speech is. `max_threshold_db` (-18 dBFS) clamps the threshold in loud rooms so
+speech can trigger it, but at ~0 dB SNR speech barely rises above noise and the
+whole utterance is missed or merged — no amount of post-denoising recovers
+audio that was never segmented. Use a quieter room, the device's own noise
+suppression, or a spectral/ML VAD before expecting Hush to help there.
+
 ## Start on boot (survives reboot)
 
 The loop is meant to be a service, not a foreground script: enable the unit once
@@ -143,6 +183,7 @@ the Bluetooth headset is missing at boot, the engine cycles through
 | `audio.min_speech_db` | absolute speech floor, default -48 dBFS |
 | `audio.speech_margin_db` | dB above the learned noise floor |
 | `audio.end_silence_ms` | silence that closes an utterance (the mute press), 900 |
+| `audio.max_threshold_db` | ceiling for the speech threshold (-18 dBFS) so a loud room cannot lock the gate |
 | `audio.pre_roll_ms` | audio kept before onset detection (300) |
 | `audio.echo_guard_ms` | discard window after the answer finishes |
 | `asr.streaming_dir` / `asr.offline_dir` | model dirs with `model.int8.onnx` + `tokens.txt` |
