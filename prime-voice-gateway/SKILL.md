@@ -1,0 +1,154 @@
+---
+name: prime-voice-gateway
+description: Use when building or running a microphone → ASR → agent → TTS voice loop (Prime Agent, Shenava-Koochik, Chatterbox), especially with a hardware-mute speakerphone.
+version: 1.0.0
+category: software-development
+metadata:
+  hermes:
+    tags: [prime-agent, voice, asr, shenava, tts, chatterbox, pulseaudio, alsa, usb-mic, plugin]
+    related_skills: [prime-agent-harness, chatterbox-fa-tts, hermes-persian-stt, bale-standalone-bot]
+---
+
+# Prime Voice — microphone gateway for Prime Agent
+
+A local voice channel for Prime Agent with no chat platform in the loop:
+
+```
+mic (USB speakerphone or Bluetooth headset)
+  -> 16 kHz mono frames -> energy gate (adaptive noise floor)
+  -> live partials from Shenava-Koochik (streaming sherpa-onnx CTC)
+  -> sustained silence (the mic's mute button) closes the utterance
+  -> offline Shenava-Koochik pass -> prime-agent -p (persistent session)
+  -> Chatterbox FA wav -> paplay -> speaker
+```
+
+The device's hardware mute button does not mute in software: a USB conference mic
+(or a BT headset with source-side mute) simply emits digital silence. That is the
+end-of-utterance signal — no wake word and no push-to-talk key needed.
+
+Deliverables live in `scripts/` (the whole working implementation) and are
+installed by `scripts/install.sh`. Default target `~/AI/prime-voice`.
+
+## Install
+
+```bash
+cd <this skill>/scripts
+./install.sh                  # deps + code + models + config + self-test
+./install.sh --skip-models    # models already downloaded
+./install.sh --service        # plus systemd --user unit, enabled
+./install.sh --source alsa:plughw:2,0
+PREFIX=/opt/prime-voice ./install.sh
+```
+
+The installer never overwrites an existing `config.json`. It detects the capture
+source with `scripts/detect_source.py` (USB speakerphone first, Bluetooth Pulse
+source second) and prints the reason.
+
+Model download only (also fetches the TTS GGUFs with `--tts`):
+
+```bash
+./download-models.sh --prefix ~/AI/prime-voice
+./download-models.sh --tts
+```
+
+Exact repos, sizes and verification steps: `references/models.md`.
+
+## Run
+
+```bash
+cd ~/AI/prime-voice
+./run.sh run                 # the voice loop (prints [state]/[asr]/[you]/[agent])
+./run.sh run --once          # one utterance, then exit
+./run.sh run --source pulse:bluez_source.XX.handsfree_head_unit
+./run.sh simulate file.wav   # end-to-end test with a wav standing in for the mic
+./run.sh calibrate           # noise floor; says "source looks MUTED" when muted
+./run.sh devices             # ALSA cards + Pulse sources
+./run.sh test-asr x.wav | test-agent "متن" | test-tts "متن"
+./check.sh                   # stage-by-stage diagnosis
+```
+
+Tests: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ~/miniconda3/envs/hermes/bin/python -m pytest tests -q`
+(plugin autoload pulls `dash`/`flask` from the user site-packages and fails).
+
+## Configuration (`config.json`)
+
+| key | meaning |
+|---|---|
+| `audio.source` | `alsa:<arecord -D>` or `pulse:<source name>` |
+| `audio.sources` | ordered fallbacks; USB first, then `pulse:default` |
+| `audio.min_speech_db` | absolute speech floor, default -48 dBFS |
+| `audio.speech_margin_db` | dB above the learned noise floor |
+| `audio.end_silence_ms` | silence that closes an utterance (the mute press), 900 |
+| `audio.pre_roll_ms` | audio kept before onset detection (300) |
+| `audio.echo_guard_ms` | discard window after the answer finishes |
+| `asr.streaming_dir` / `asr.offline_dir` | model dirs with `model.int8.onnx` + `tokens.txt` |
+| `asr.use_offline_final` | re-decode the utterance with the non-streaming model (accurate) |
+| `agent.provider` / `agent.model` | must exist in `~/.prime/agent/models.json` |
+| `agent.session_dir` | one session = one conversation; delete to reset |
+| `agent.system_prompt` | "answers are spoken": short, no markdown, Persian |
+| `tts.command` | Chatterbox FA CLI; `tts.chunk_chars` 220 (model degrades past ~240) |
+| `tts.sink` | optional `paplay --device` (default sink otherwise) |
+
+Every event is a hook: `on_state` (`starting|listening|speech|processing|
+transcribing|thinking|speaking|error`), `on_partial`, `on_utterance`, `on_answer`,
+`on_error`. `prime_voice.plugin.create_plugin(config_path, hooks)` gives
+`start()/stop()/status()` for embedding in a gateway host.
+
+## Defaults for this box
+
+- Speakerphone: Anker PowerConf on USB → `alsa:plughw:2,0` (card index may move;
+  re-run `detect_source.py`).
+- Model pair: `mah92/...shenava-koochik-v1.0-streaming-int8...` +
+  `...non-streaming-int8...`; ~132 MB each.
+- Agent: `avalai` / `deepseek-flash`, session in `work/.sessions`.
+- TTS: `~/Basir/TTS/ChatterboxFA/chatterbox-fa` (GGUF q4_k T3 + q8_0 S3Gen, CUDA).
+
+## Pitfalls
+
+- **PulseAudio returns digital silence for the PowerConf on this box** while
+  `arecord -D plughw:<card>,0` returns real audio, even with `Mute: no`, volume
+  100 % and no `source-output` holder. Prefer the ALSA path for USB and keep
+  Pulse only for Bluetooth.
+- **ALSA `plughw` is exclusive.** A second reader (e.g. `./run.sh calibrate`
+  while the service runs) gets "no audio frames". Stop the service before probing,
+  or read through Pulse — never both.
+- **Calibration consumes real audio.** `Engine._calibrate` reads ~0.9 s from the
+  source. In file-replay mode rewind (`source.start()`) after calibrating or the
+  first words vanish from the transcript.
+- **Silence is ambiguous.** A muted mic and a dead/unplugged device both read as
+  zeros. Distinguish them by the source staying alive: `_source_alive()` requires
+  frames, and `audio.sources` rotates to the next candidate only on that check —
+  never on "all zeros" (muted is a legal state).
+- **Never mark the end of speech by the first quiet frame.** Use
+  `end_silence_ms` (~900 ms); a 300 ms pause mid-sentence otherwise splits the
+  utterance and the agent answers half a question.
+- **Echo.** The capture loop discards frames while the agent/TTS is busy plus
+  `echo_guard_ms`. On a loud speakerphone use headphones or raise the guard,
+  otherwise the tail of the answer is transcribed as a new question.
+- **The streaming model is weak; the offline model is the transcript.** Partials
+  are for feedback only (they mishear names). Always set `use_offline_final`.
+- **GPU contention**: Chatterbox runs on the same card as local LLMs; one model
+  at a time. Check `nvidia-smi` if TTS suddenly takes 10 s per sentence.
+- **A stale `.pyc`/module copy shadows the new code** after reinstalling: delete
+  `prime_voice/__pycache__` (install.sh does) before debugging "the fix is not
+  applied".
+- **Do not `pkill -f <pattern>`** from a shell whose command line contains the
+  pattern; it kills the shell. Iterate PIDs or use a tracked background process.
+- **Bluetooth fallback**: an internal adapter can be present but broken
+  (`hciconfig` shows BD address `00:00:00:00:00:00`, `up` times out with errno
+  110). That needs a USB/module reset with root, not config changes. Verify with
+  `bluetoothctl show` before promising BT support.
+- **Bale/Telegram delivery is a different product.** This gateway produces audio
+  locally; do not route answers into a chat unless asked.
+
+## Extending
+
+- Different ASR: point `asr.*_dir` at any sherpa-onnx NeMo-CTC export
+  (`model.int8.onnx` + `tokens.txt`); `AsrPipeline` uses
+  `OnlineRecognizer.from_nemo_ctc` / `OfflineRecognizer.from_nemo_ctc`.
+- Different TTS: keep the `tts.command "<text> <out.wav>"` contract and
+  `play_cmd`; `clean_for_speech` + `split_chunks` stay useful.
+- Push-to-talk instead of mute: replace `UtteranceSegmenter` end condition with
+  an external key event that calls `engine._queue.put(...)`.
+- One voice channel per session: `agent.session_dir` per user/room, exactly like
+  the Bale bridge's per-chat dirs.

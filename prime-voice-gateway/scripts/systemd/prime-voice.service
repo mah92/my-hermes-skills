@@ -1,0 +1,15 @@
+[Unit]
+Description=Prime Voice — mic -> Shenava ASR -> Prime Agent -> Chatterbox TTS
+After=sound.target pulseaudio.service
+Wants=pulseaudio.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/oem/AI/prime-voice
+ExecStart=/home/oem/AI/prime-voice/run.sh run
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

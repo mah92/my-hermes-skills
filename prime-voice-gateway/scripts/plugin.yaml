@@ -1,0 +1,23 @@
+name: prime-voice
+version: 0.1.0
+kind: gateway-plugin
+description: >
+  Local voice gateway for Prime Agent. Streams microphone audio into
+  Shenava-Koochik ASR, ends the utterance on energy-detected microphone mute
+  (hardware mute = digital silence), sends the transcript to Prime Agent and
+  speaks the answer with Chatterbox TTS.
+entrypoint: prime_voice.plugin:create_plugin
+runtime:
+  python: /home/oem/miniconda3/envs/hermes/bin/python
+  requires: [sherpa-onnx, numpy, soundfile]
+config:
+  path: config.json
+  schema: config.schema.json
+hooks:
+  outbound: [on_state, on_partial, on_utterance, on_answer, on_error]
+  lifecycle: [start, stop, status]
+audio:
+  backends: [alsa, pulse]
+  profiles:
+    usb: "alsa:plughw:2,0"
+    bluetooth: "pulse:bluez_source.<MAC>.handsfree_head_unit"

@@ -1,0 +1,48 @@
+{
+  "audio": {
+    "source": "__SOURCE__",
+    "sources": ["__SOURCE__", "pulse:default"],
+    "sample_rate": 16000,
+    "frame_ms": 30,
+    "calibrate_ms": 900,
+    "min_speech_db": -48.0,
+    "speech_margin_db": 9.0,
+    "speech_onset_frames": 3,
+    "mute_confirm_ms": 350,
+    "end_silence_ms": 900,
+    "min_utterance_ms": 400,
+    "max_utterance_s": 30,
+    "echo_guard_ms": 450,
+    "pre_roll_ms": 300
+  },
+  "asr": {
+    "streaming_dir": "__PREFIX__/models/shenava-streaming",
+    "offline_dir": "__PREFIX__/models/shenava-offline",
+    "use_offline_final": true,
+    "num_threads": 4,
+    "partial_interval_ms": 400
+  },
+  "agent": {
+    "binary": "prime-agent",
+    "provider": "avalai",
+    "model": "deepseek-flash",
+    "cwd": "work",
+    "session_dir": "work/.sessions",
+    "timeout_s": 180,
+    "offline": true,
+    "system_prompt": "Answers are converted to speech and played on a speaker. Reply in Persian, short (max ~4 sentences), plain text only: no markdown, no lists, no code blocks, no emojis, no URLs unless explicitly asked."
+  },
+  "tts": {
+    "command": "__TTS_CMD__",
+    "voice": "",
+    "max_chars": 900,
+    "chunk_chars": 220,
+    "play_cmd": "paplay",
+    "sink": "",
+    "cache_dir": "cache/tts"
+  },
+  "log": {
+    "file": "logs/prime-voice.log",
+    "level": "INFO"
+  }
+}

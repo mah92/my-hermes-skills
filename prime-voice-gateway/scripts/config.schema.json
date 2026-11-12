@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "prime-voice config",
+  "type": "object",
+  "properties": {
+    "audio": {
+      "type": "object",
+      "properties": {
+        "source": {"type": "string", "pattern": "^(alsa|pulse):.+"},
+        "sample_rate": {"type": "integer"},
+        "frame_ms": {"type": "integer"},
+        "calibrate_ms": {"type": "integer"},
+        "min_speech_db": {"type": "number"},
+        "speech_margin_db": {"type": "number"},
+        "speech_onset_frames": {"type": "integer"},
+        "mute_confirm_ms": {"type": "integer"},
+        "end_silence_ms": {"type": "integer"},
+        "min_utterance_ms": {"type": "integer"},
+        "max_utterance_s": {"type": "number"},
+        "echo_guard_ms": {"type": "integer"},
+        "pre_roll_ms": {"type": "integer"}
+      },
+      "required": ["source"]
+    },
+    "asr": {
+      "type": "object",
+      "properties": {
+        "streaming_dir": {"type": "string"},
+        "offline_dir": {"type": "string"},
+        "use_offline_final": {"type": "boolean"},
+        "num_threads": {"type": "integer"},
+        "partial_interval_ms": {"type": "integer"}
+      }
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "binary": {"type": "string"},
+        "provider": {"type": "string"},
+        "model": {"type": "string"},
+        "cwd": {"type": "string"},
+        "session_dir": {"type": "string"},
+        "timeout_s": {"type": "number"},
+        "offline": {"type": "boolean"},
+        "system_prompt": {"type": "string"}
+      },
+      "required": ["provider", "model"]
+    },
+    "tts": {
+      "type": "object",
+      "properties": {
+        "command": {"type": "string"},
+        "voice": {"type": "string"},
+        "max_chars": {"type": "integer"},
+        "chunk_chars": {"type": "integer"},
+        "play_cmd": {"type": "string"},
+        "sink": {"type": "string"},
+        "cache_dir": {"type": "string"}
+      },
+      "required": ["command"]
+    },
+    "log": {
+      "type": "object",
+      "properties": {
+        "file": {"type": "string"},
+        "level": {"type": "string", "enum": ["DEBUG", "INFO", "WARNING", "ERROR"]}
+      }
+    }
+  }
+}
