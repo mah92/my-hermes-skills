@@ -71,6 +71,39 @@ cd ~/AI/prime-voice
 Tests: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ~/miniconda3/envs/hermes/bin/python -m pytest tests -q`
 (plugin autoload pulls `dash`/`flask` from the user site-packages and fails).
 
+## Start on boot (survives reboot)
+
+The loop is meant to be a service, not a foreground script: enable the unit once
+and it comes back after every reboot/login on its own.
+
+```bash
+./install.sh --service            # writes ~/.config/systemd/user/prime-voice.service,
+                                  # daemon-reload + enable --now
+systemctl --user is-enabled prime-voice   # -> enabled
+systemctl --user is-active  prime-voice   # -> active
+```
+
+Manual equivalent (installing into another prefix):
+
+```bash
+sed "s#__PREFIX__#$PWD#g; s#__PYTHON__#$(command -v python3)#g" \
+  scripts/systemd/prime-voice.service > ~/.config/systemd/user/prime-voice.service
+systemctl --user daemon-reload
+systemctl --user enable --now prime-voice.service
+loginctl enable-linger "$USER"     # required: start at boot without a login session
+```
+
+`loginctl show-user "$USER" -p Linger` must print `Linger=yes`, otherwise the
+user unit only starts after an interactive login. After enabling, a reboot is the
+test: `systemctl --user is-active prime-voice` and
+`journalctl --user -u prime-voice -n 20` should show `calibrated ... listening`.
+
+The unit deliberately uses `Restart=on-failure` (not `always`): a clean exit from
+`run --once` stays exited, while a crashed source or a device that disappears is
+retried every 3 s. Audio devices are not systemd dependencies — if the USB mic or
+the Bluetooth headset is missing at boot, the engine cycles through
+`audio.sources` and starts listening as soon as one appears.
+
 ## Configuration (`config.json`)
 
 | key | meaning |

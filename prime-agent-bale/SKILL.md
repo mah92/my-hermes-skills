@@ -49,6 +49,18 @@ PA_MODEL=lfm3-1.7b          # or deepseek-flash
 Run: `./run.sh` (foreground) or `./start.sh` (also starts the local model server
 when `PA_HEALTH` is set and `lfm3` is on PATH).
 
+## Start on boot (survives reboot)
+
+```bash
+./install.sh --service            # unit + daemon-reload + enable --now
+systemctl --user is-enabled prime-agent-bale   # enabled
+loginctl enable-linger "$USER"    # boot without an interactive login
+```
+
+`Restart=always` in the unit means a crashed bridge or a provider outage is
+retried every 10 s; the token lives in `.env`, so nothing has to be re-entered
+after a reboot. Verify with `journalctl --user -u prime-agent-bale -n 20`.
+
 ## Chat commands
 
 `/help` `/new` `/status` `/model [id|number]` `/skills` `/mcp`.

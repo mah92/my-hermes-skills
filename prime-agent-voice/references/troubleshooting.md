@@ -20,6 +20,7 @@ Work in this order: source alive → noise floor → ASR → agent → TTS → e
 | `chatterbox failed (…)` | engine/backend/models missing | verify `crispasr --version` shows `cuda`, models in `~/Basir/TTS/ChatterboxFA/models` |
 | answer echoed back as a new question | speaker bleed | headphones, raise `echo_guard_ms`, lower playback volume |
 | service restarts in a loop | wrong python/paths in the unit | `journalctl --user -u prime-voice -n 50`; unit `ExecStart` must use the installed `run.sh` |
+| service is not running after a reboot | unit never enabled, or no linger | `./install.sh --service` and `loginctl enable-linger "$USER"`; check `systemctl --user is-enabled prime-voice` |
 | Bluetooth source never appears | adapter not initialised | `bluetoothctl show`; `hciconfig` address `00:00:00:00:00:00` means driver/firmware trouble (needs root reset), not a config problem |
 | Bluetooth headset sounds like a phone call | HFP/HSP profile instead of A2DP for capture | expected: capture uses `...handsfree_head_unit`; output can stay on the speakerphone |
 
