@@ -62,6 +62,7 @@ cd ~/AI/prime-voice
 ./run.sh run --once          # one utterance, then exit
 ./run.sh run --source pulse:bluez_source.XX.handsfree_head_unit
 ./run.sh simulate file.wav   # end-to-end test with a wav standing in for the mic
+./run.sh simulate --no-play --fast file.wav   # same, but silent (no speaker output)
 ./run.sh calibrate           # noise floor; says "source looks MUTED" when muted
 ./run.sh devices             # ALSA cards + Pulse sources
 ./run.sh test-asr x.wav | test-agent "متن" | test-tts "متن"

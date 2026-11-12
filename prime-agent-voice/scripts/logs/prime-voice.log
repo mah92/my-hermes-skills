@@ -23,3 +23,24 @@
 2026-11-12 21:42:09,829 INFO    prime_voice.engine: utterance (mute, 2.5s speech): لطفا در دو جمله به بفرووش مصنوعی چه فایده ای برای زندگی روزمره دارد
 2026-11-12 21:42:11,740 INFO    prime_voice.agent: agent answered in 1.9s (181 chars)
 2026-11-12 21:42:15,873 INFO    prime_voice.tts: tts 4.1s for 181 chars -> say-1794507131741.wav
+2026-11-12 21:44:14,699 INFO    prime_voice.asr: streaming ASR loaded in 1.25s (model.int8.onnx)
+2026-11-12 21:44:15,739 INFO    prime_voice.asr: offline ASR loaded in 1.04s (model.int8.onnx)
+2026-11-12 21:44:15,739 INFO    prime_voice.engine: hush denoiser: /home/oem/hermes_files/hermes-persian-stt/models/hush_cpp/build/hush_enhance_onnx
+2026-11-12 21:44:15,971 INFO    prime_voice.engine: calibrated: floor=-77.4 dBFS threshold=-48.0 dBFS
+2026-11-12 21:44:16,114 INFO    prime_voice.engine: utterance (mute, 0.8s speech): از نو
+2026-11-12 21:44:16,114 INFO    prime_voice.engine: reset keyword recognised; starting a new session
+2026-11-12 21:44:17,601 INFO    prime_voice.tts: tts 1.5s for 20 chars -> say-1794507256114.wav
+2026-11-12 21:44:33,738 INFO    prime_voice.asr: streaming ASR loaded in 1.23s (model.int8.onnx)
+2026-11-12 21:44:34,883 INFO    prime_voice.asr: offline ASR loaded in 1.15s (model.int8.onnx)
+2026-11-12 21:44:34,884 INFO    prime_voice.engine: hush denoiser: /home/oem/hermes_files/hermes-persian-stt/models/hush_cpp/build/hush_enhance_onnx
+2026-11-12 21:44:35,117 INFO    prime_voice.engine: calibrated: floor=-77.4 dBFS threshold=-48.0 dBFS
+2026-11-12 21:44:35,266 INFO    prime_voice.engine: utterance (mute, 0.8s speech): از نو
+2026-11-12 21:44:35,266 INFO    prime_voice.engine: reset keyword recognised; starting a new session
+2026-11-12 21:44:35,266 INFO    prime_voice.engine: playback skipped (--no-play)
+2026-11-12 21:44:59,824 INFO    prime_voice.asr: streaming ASR loaded in 1.25s (model.int8.onnx)
+2026-11-12 21:45:00,869 INFO    prime_voice.asr: offline ASR loaded in 1.05s (model.int8.onnx)
+2026-11-12 21:45:00,870 INFO    prime_voice.engine: hush denoiser: /home/oem/hermes_files/hermes-persian-stt/models/hush_cpp/build/hush_enhance_onnx
+2026-11-12 21:45:01,143 INFO    prime_voice.engine: calibrated: floor=-77.4 dBFS threshold=-48.0 dBFS
+2026-11-12 21:45:01,312 INFO    prime_voice.engine: utterance (mute, 0.8s speech): از نو
+2026-11-12 21:45:01,312 INFO    prime_voice.engine: reset keyword recognised; starting a new session
+2026-11-12 21:45:01,312 INFO    prime_voice.engine: playback skipped (--no-play)

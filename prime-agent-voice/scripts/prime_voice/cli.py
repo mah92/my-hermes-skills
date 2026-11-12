@@ -109,7 +109,8 @@ def cmd_simulate(args, cfg) -> int:
         on_answer=lambda text: print(f"\n[agent] {text}\n", flush=True),
         on_error=lambda message: print(f"[error] {message}", file=sys.stderr, flush=True),
     )
-    engine = VoiceEngine(cfg, hooks=hooks, once=True, wav=args.wav, realtime=not args.fast)
+    engine = VoiceEngine(cfg, hooks=hooks, once=True, wav=args.wav,
+                         realtime=not args.fast, play=not args.no_play)
     engine.run()
     return 0
 
@@ -148,6 +149,8 @@ def build_parser() -> argparse.ArgumentParser:
     sim = sub.add_parser("simulate", help="end-to-end run using a wav instead of the mic")
     sim.add_argument("wav")
     sim.add_argument("--fast", action="store_true", help="do not pace frames in realtime")
+    sim.add_argument("--no-play", action="store_true",
+                     help="do not play the answer through the speaker (testing)")
     sim.set_defaults(func=cmd_simulate)
     return p
 

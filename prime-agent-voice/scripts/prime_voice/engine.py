@@ -68,13 +68,14 @@ class Hooks:
 
 class VoiceEngine:
     def __init__(self, cfg, hooks: Hooks | None = None, once: bool = False,
-                 wav: str | None = None, realtime: bool = True):
+                 wav: str | None = None, realtime: bool = True, play: bool = True):
         self.cfg = cfg.raw
         self.acfg = cfg["audio"]
         self.hooks = hooks or Hooks()
         self.once = once
         self.wav = wav
         self.realtime = realtime
+        self.play = play
         self.spec = SourceSpec.parse(self.acfg["source"])
         extra = [s for s in (self.acfg.get("sources") or []) if s]
         ordered = [str(self.spec)] + [s for s in extra if s != str(self.spec)]
@@ -143,7 +144,10 @@ class VoiceEngine:
             self.hooks.state("reset")
             self.hooks.answer(reply)
             try:
-                self.tts.speak(reply)
+                if self.play:
+                    self.tts.speak(reply)
+                else:
+                    log.info("playback skipped (--no-play)")
             except Exception as exc:  # noqa: BLE001
                 log.exception("tts failed")
                 self.hooks.error(f"TTS: {exc}")
@@ -161,7 +165,10 @@ class VoiceEngine:
 
         self.hooks.state("speaking")
         try:
-            self.tts.speak(answer)
+            if self.play:
+                self.tts.speak(answer)
+            else:
+                log.info("playback skipped (--no-play)")
         except Exception as exc:  # noqa: BLE001
             log.exception("tts failed")
             self.hooks.error(f"TTS: {exc}")
