@@ -1,5 +1,7 @@
 [Unit]
 Description=Prime Agent voice gateway (mic -> ASR -> agent -> TTS)
+StartLimitIntervalSec=120
+StartLimitBurst=5
 After=sound.target pulseaudio.service
 Wants=pulseaudio.service
 

@@ -64,6 +64,7 @@
     "enabled": true,
     "engine": "hush",
     "binary": "",
-    "timeout_s": 15
+    "timeout_s": 15,
+    "required": true
   }
 }

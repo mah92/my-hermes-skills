@@ -83,13 +83,13 @@ class VoiceEngine:
         self.rate = int(self.acfg["sample_rate"])
         self.gate = EnergyGate(self.acfg)
         self.segmenter = UtteranceSegmenter(self.acfg, self.gate)
+        # fail fast: a required denoiser is validated before the heavy models load
+        self.denoiser = HushDenoiser(cfg.get("denoise") or {}, self.rate)
         self.asr = AsrPipeline(cfg["asr"])
         self.agent = PrimeAgent(cfg["agent"])
         self.tts = ChatterboxTts(cfg["tts"])
-        self.denoiser = HushDenoiser(cfg.get("denoise") or {}, self.rate)
         if self.denoiser.enabled:
-            log.info("hush denoiser: %s", self.denoiser.binary if self.denoiser.available()
-                     else "enabled but binary not found -- running without denoising")
+            log.info("hush denoiser: %s", self.denoiser.binary)
         self._queue: queue.Queue = queue.Queue()
         self._busy = threading.Event()
         self._stop = threading.Event()

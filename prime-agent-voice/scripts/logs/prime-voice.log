@@ -44,3 +44,5 @@
 2026-11-12 21:45:01,312 INFO    prime_voice.engine: utterance (mute, 0.8s speech): از نو
 2026-11-12 21:45:01,312 INFO    prime_voice.engine: reset keyword recognised; starting a new session
 2026-11-12 21:45:01,312 INFO    prime_voice.engine: playback skipped (--no-play)
+2026-11-12 21:52:29,978 INFO    prime_voice.asr: streaming ASR loaded in 1.24s (model.int8.onnx)
+2026-11-12 21:52:31,039 INFO    prime_voice.asr: offline ASR loaded in 1.06s (model.int8.onnx)

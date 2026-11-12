@@ -1,4 +1,4 @@
-"""Tests for the optional Hush denoiser wrapper (no models needed)."""
+"""Tests for the mandatory Hush denoiser wrapper (no models needed)."""
 from __future__ import annotations
 
 import os
@@ -6,8 +6,9 @@ import stat
 import sys
 
 import numpy as np
+import pytest
 
-from prime_voice.denoise import HushDenoiser, default_binary
+from prime_voice.denoise import DenoiseError, HushDenoiser, default_binary
 
 
 def _fake_binary(tmp_path, body: str):
@@ -23,19 +24,23 @@ def test_disabled_returns_input():
     assert d.enhance(audio) is audio
 
 
-def test_missing_binary_returns_input():
-    audio = np.ones(160, np.float32) * 0.1
-    d = HushDenoiser({"enabled": True, "binary": "/nonexistent/hush"})
-    out = d.enhance(audio)
-    assert np.array_equal(out, audio)
+def test_missing_binary_is_fatal_at_construction():
+    with pytest.raises(DenoiseError):
+        HushDenoiser({"enabled": True, "binary": "/nonexistent/hush"})
 
 
-def test_failing_binary_returns_input(tmp_path):
+def test_missing_binary_raises_even_when_not_required():
+    d = HushDenoiser({"enabled": True, "required": False, "binary": "/nonexistent/hush"})
+    with pytest.raises(DenoiseError):
+        d.enhance(np.zeros(160, np.float32))
+
+
+def test_failing_binary_raises(tmp_path):
     audio = np.ones(160, np.float32) * 0.1
     binary = _fake_binary(tmp_path, "exit 3")
     d = HushDenoiser({"enabled": True, "binary": binary})
-    out = d.enhance(audio)
-    assert np.array_equal(out, audio)
+    with pytest.raises(DenoiseError):
+        d.enhance(audio)
 
 
 def test_successful_binary_returns_processed_audio(tmp_path):
@@ -72,3 +77,17 @@ def test_default_binary_resolution_respects_env(monkeypatch, tmp_path):
     fake = _fake_binary(tmp_path, "exit 0")
     monkeypatch.setenv("HUSH_BIN", fake)
     assert default_binary() == fake
+
+
+def test_unexpected_sample_rate_raises(tmp_path):
+    binary = _fake_binary(
+        tmp_path,
+        f'"{sys.executable}" - "$1" "$2" <<PY\n'
+        "import sys, soundfile as sf\n"
+        "a, _ = sf.read(sys.argv[1], dtype='float32')\n"
+        "sf.write(sys.argv[2], a, 8000, subtype='PCM_16')\n"
+        "PY",
+    )
+    d = HushDenoiser({"enabled": True, "binary": binary})
+    with pytest.raises(DenoiseError):
+        d.enhance(np.ones(1600, np.float32) * 0.1)

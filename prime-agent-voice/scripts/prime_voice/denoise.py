@@ -20,6 +20,11 @@ import numpy as np
 
 log = logging.getLogger("prime_voice.denoise")
 
+
+class DenoiseError(RuntimeError):
+    """Raised when denoising is mandatory but cannot run."""
+
+
 _CANDIDATES = (
     os.path.expanduser("~/hermes_files/hermes-persian-stt/models/hush_cpp/build/hush_enhance_onnx"),
     os.path.expanduser("~/hermes_files/hush_cpp/build/hush_enhance_onnx"),
@@ -48,26 +53,27 @@ class HushDenoiser:
         self.sample_rate = sample_rate
         self.binary = os.path.expanduser(self.cfg.get("binary") or default_binary())
         self.timeout = float(self.cfg.get("timeout_s", 15))
-        self.enabled = bool(self.cfg.get("enabled", False))
-        self._warned = False
+        self.enabled = bool(self.cfg.get("enabled", True))
+        self.required = bool(self.cfg.get("required", True))
         self._lock = threading.Lock()
+        if self.enabled and self.required and not self.available():
+            raise DenoiseError(
+                f"hush denoiser is required but not usable: {self.binary or '<not found>'}. "
+                "Build hush_cpp (see references/models.md) or set denoise.binary / HUSH_BIN."
+            )
 
     # ------------------------------------------------------------------ #
     def available(self) -> bool:
         return bool(self.binary) and os.path.isfile(self.binary) and os.access(self.binary, os.X_OK)
 
-    def _warn_once(self, message: str) -> None:
-        if not self._warned:
-            log.warning("%s (denoising disabled for this utterance)", message)
-            self._warned = True
-
     def enhance(self, audio: np.ndarray) -> np.ndarray:
         """Return denoised audio, or the input unchanged if anything fails."""
-        if not self.enabled or audio.size == 0:
+        if not self.enabled:
+            return audio
+        if audio.size == 0:
             return audio
         if not self.available():
-            self._warn_once(f"hush binary not found/executable: {self.binary}")
-            return audio
+            raise DenoiseError(f"hush binary not found/executable: {self.binary or '<not found>'}")
 
         import soundfile as sf
 
@@ -82,23 +88,21 @@ class HushDenoiser:
                     capture_output=True, text=True, timeout=self.timeout,
                 )
             if proc.returncode != 0 or not os.path.exists(out_wav):
-                self._warn_once(f"hush failed rc={proc.returncode}: {proc.stderr[-200:]}")
-                return audio
+                raise DenoiseError(f"hush failed rc={proc.returncode}: {proc.stderr[-300:]}")
             clean, sr = sf.read(out_wav, dtype="float32")
             if clean.ndim == 2:
                 clean = clean[:, 0]
             if sr != self.sample_rate or clean.size == 0:
-                self._warn_once(f"hush returned unexpected audio (sr={sr}, n={clean.size})")
-                return audio
+                raise DenoiseError(f"hush returned unexpected audio (sr={sr}, n={clean.size})")
             # keep the original length so energy bookkeeping stays consistent
             if clean.size < audio.size:
                 clean = np.pad(clean, (0, audio.size - clean.size))
             return clean[: audio.size].astype(np.float32)
-        except subprocess.TimeoutExpired:
-            self._warn_once(f"hush timed out after {self.timeout}s")
-            return audio
+        except subprocess.TimeoutExpired as exc:
+            raise DenoiseError(f"hush timed out after {self.timeout}s") from exc
+        except DenoiseError:
+            raise
         except Exception as exc:  # noqa: BLE001
-            self._warn_once(f"hush error: {exc}")
-            return audio
+            raise DenoiseError(f"hush error: {exc}") from exc
         finally:
             shutil.rmtree(tmpdir, ignore_errors=True)

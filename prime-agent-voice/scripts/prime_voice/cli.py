@@ -88,7 +88,11 @@ def cmd_run(args, cfg) -> int:
         on_answer=lambda text: print(f"\n[agent] {text}\n", flush=True),
         on_error=lambda message: print(f"[error] {message}", file=sys.stderr, flush=True),
     )
-    engine = VoiceEngine(cfg, hooks=hooks, once=args.once)
+    try:
+        engine = VoiceEngine(cfg, hooks=hooks, once=args.once)
+    except Exception as exc:  # noqa: BLE001 - startup failures must be one clear line
+        print(f"[fatal] {exc}", file=sys.stderr, flush=True)
+        return 1
 
     def _shutdown(*_sig):
         print("\nstopping...", flush=True)

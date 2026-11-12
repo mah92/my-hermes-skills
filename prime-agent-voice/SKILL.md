@@ -110,15 +110,27 @@ small ONNX binary (`hush_enhance_onnx <in.wav> <out.wav>`, 16 kHz mono PCM16,
 are display-only and per-frame denoising would add latency for nothing.
 
 ```json
-"denoise": {"enabled": true, "binary": "", "timeout_s": 15}
+"denoise": {"enabled": true, "required": true, "binary": "", "timeout_s": 15}
 ```
+
+Hush is **mandatory**: with `required: true` (the default) the loop refuses to
+start when the binary is missing, and a denoise failure drops the utterance with
+an error instead of transcribing raw audio. That is deliberate — a half-working
+voice channel that silently degrades is worse than a loud failure. Set
+`"required": false` only for experiments.
 
 `binary: ""` resolves `$HUSH_BIN`, then the usual local builds
 (`~/hermes_files/hermes-persian-stt/models/hush_cpp/build/hush_enhance_onnx`,
 `~/hermes_files/hush_cpp/...`, `~/Basir/SpeakerSeparation/Hush/...`,
-`/usr/local/bin/hush_enhance_onnx`). Missing, failing or slow binary is never
-fatal: `HushDenoiser.enhance()` logs once and returns the raw audio, so speech
-still transcribes without denoising.
+`/usr/local/bin/hush_enhance_onnx`). If none exists, startup prints one line and
+exits 1:
+
+```
+[fatal] hush denoiser is required but not usable: <path>. Build hush_cpp ...
+```
+
+The systemd unit counts those failures (`StartLimitBurst=5` in 120 s) so a broken
+install stops retrying instead of looping forever.
 
 Build it (needs ONNX Runtime dev files):
 

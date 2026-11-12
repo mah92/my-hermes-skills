@@ -95,8 +95,10 @@ make -j"$(nproc)"
 ```
 
 Prerequisite: ONNX Runtime (`ldconfig -p | grep libonnxruntime`) plus the C++
-headers. Set `HUSH_BIN` or `denoise.binary` if the build lives elsewhere; if the
-binary is missing the voice loop keeps working and simply skips denoising.
+headers. Set `HUSH_BIN` or `denoise.binary` if the build lives elsewhere. Hush is
+required by default: with a missing binary the voice loop exits at startup
+(`[fatal] hush denoiser is required but not usable`), it does not fall back to
+transcribing raw audio.
 
 Cost: ~0.13 s for 4 s of audio, single-threaded, CPU.
 
