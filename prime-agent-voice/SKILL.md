@@ -71,6 +71,36 @@ cd ~/AI/prime-voice
 Tests: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ~/miniconda3/envs/hermes/bin/python -m pytest tests -q`
 (plugin autoload pulls `dash`/`flask` from the user site-packages and fails).
 
+## Voice commands (handled locally)
+
+Saying just **«از نو»** or **«جلسه جدید»** (and the listed variants) starts a fresh
+Prime Agent session: the session directory is cleared, a short confirmation is
+spoken, and the model is never called. It must be the whole utterance — any extra
+words make it an ordinary sentence that goes to the agent:
+
+```
+"از نو"            -> reset
+"جلسه جدید."       -> reset
+"ازنو"             -> reset   (no space, ZWNJ and punctuation are normalised away)
+"جلسهه جدید"       -> reset   (one typo on a phrase of 6+ characters)
+"امروز از نو شروع کردیم" -> not a command, normal prompt
+```
+
+Matching lives in `prime_voice/commands.py` (`normalize` + `is_reset`): NFKC,
+Persian letter folding (`ي→ی`, `ك→ک`), diacritics/ZWNJ/punctuation removed, then
+exact match, or Levenshtein ≤ 1 for longer phrases. Override the phrases and the
+spoken confirmation in the config:
+
+```json
+"agent": {
+  "reset_phrases": ["از نو", "ازنو", "جلسه جدید", "جلسهی جدید"],
+  "reset_reply": "جلسه جدید آماده است."
+}
+```
+
+Add a command by extending `commands.py` (pure function, unit-tested) rather than
+putting string checks in the capture loop.
+
 ## Start on boot (survives reboot)
 
 The loop is meant to be a service, not a foreground script: enable the unit once

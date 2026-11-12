@@ -13,6 +13,7 @@ import numpy as np
 from .agent import PrimeAgent
 from .asr import AsrPipeline
 from .audio import AudioSource, EnergyGate, SourceSpec, UtteranceSegmenter, dbfs
+from .commands import RESET_PHRASES, is_reset
 from .tts import ChatterboxTts
 
 log = logging.getLogger("prime_voice.engine")
@@ -114,6 +115,10 @@ class VoiceEngine:
                 if self.once:
                     self._stop.set()
 
+    def _is_reset(self, text: str) -> bool:
+        phrases = tuple(self.cfg["agent"].get("reset_phrases") or RESET_PHRASES)
+        return is_reset(text, phrases)
+
     def _handle(self, item: dict) -> None:
         audio: np.ndarray = item["audio"]
         self.hooks.state("transcribing", speech_ms=item["speech_ms"], reason=item["reason"])
@@ -124,6 +129,21 @@ class VoiceEngine:
             return
         log.info("utterance (%s, %.1fs speech): %s", item["reason"], item["speech_ms"] / 1000, text)
         self.hooks.utterance(text, {"speech_ms": item["speech_ms"], "reason": item["reason"]})
+
+        if self._is_reset(text):
+            reply = self.cfg["agent"].get("reset_reply") or "جلسه جدید آماده است."
+            log.info("reset keyword recognised; starting a new session")
+            self.agent.reset()
+            self.hooks.state("reset")
+            self.hooks.answer(reply)
+            try:
+                self.tts.speak(reply)
+            except Exception as exc:  # noqa: BLE001
+                log.exception("tts failed")
+                self.hooks.error(f"TTS: {exc}")
+            time.sleep(float(self.acfg.get("echo_guard_ms", 450)) / 1000.0)
+            self.hooks.state("listening")
+            return
 
         self.hooks.state("thinking")
         answer = self.agent.ask(text)

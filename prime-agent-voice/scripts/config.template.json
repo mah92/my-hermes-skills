@@ -1,7 +1,10 @@
 {
   "audio": {
     "source": "__SOURCE__",
-    "sources": ["__SOURCE__", "pulse:default"],
+    "sources": [
+      "__SOURCE__",
+      "pulse:default"
+    ],
     "sample_rate": 16000,
     "frame_ms": 30,
     "calibrate_ms": 900,
@@ -30,7 +33,18 @@
     "session_dir": "work/.sessions",
     "timeout_s": 180,
     "offline": true,
-    "system_prompt": "Answers are converted to speech and played on a speaker. Reply in Persian, short (max ~4 sentences), plain text only: no markdown, no lists, no code blocks, no emojis, no URLs unless explicitly asked."
+    "system_prompt": "Answers are converted to speech and played on a speaker. Reply in Persian, short (max ~4 sentences), plain text only: no markdown, no lists, no code blocks, no emojis, no URLs unless explicitly asked.",
+    "reset_phrases": [
+      "از نو",
+      "ازنو",
+      "جلسه جدید",
+      "جلسهی جدید",
+      "جلسه نو",
+      "جلسهی نو",
+      "جلسه تازه",
+      "شروع از نو"
+    ],
+    "reset_reply": "جلسه جدید آماده است."
   },
   "tts": {
     "command": "__TTS_CMD__",

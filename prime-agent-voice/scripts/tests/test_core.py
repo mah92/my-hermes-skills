@@ -133,3 +133,26 @@ def test_agent_command_uses_configured_model(tmp_path):
 def test_clean_output_drops_kernel_noise():
     raw = "\x1b[32msetting up python kernel\x1b[0m\n+ pip==24.0\nhello\n"
     assert clean_output(raw) == "hello"
+
+
+def test_reset_keyword_exact_variants():
+    from prime_voice.commands import is_reset
+
+    for phrase in ("از نو", "از نو.", "ازنو", "جلسه جدید", "جلسهٔ جدید.",
+                   "جلسهی نو", "شروع از نو"):
+        assert is_reset(phrase), phrase
+
+
+def test_reset_keyword_near_match():
+    from prime_voice.commands import is_reset
+
+    assert is_reset("جلسهه جدید")      # one typo on a long phrase
+    assert is_reset("از نو ")          # trailing space
+
+
+def test_reset_keyword_ignores_sentences():
+    from prime_voice.commands import is_reset
+
+    for phrase in ("امروز از نو شروع کردم", "جلسه جدید چطور بود؟",
+                   "از نون سنگک خریدم", "سلام"):
+        assert not is_reset(phrase), phrase

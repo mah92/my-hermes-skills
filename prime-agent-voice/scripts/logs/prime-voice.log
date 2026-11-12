@@ -1,0 +1,6 @@
+2026-11-12 21:27:44,270 INFO    prime_voice.asr: streaming ASR loaded in 1.28s (model.int8.onnx)
+2026-11-12 21:27:45,347 INFO    prime_voice.asr: offline ASR loaded in 1.08s (model.int8.onnx)
+2026-11-12 21:27:46,905 INFO    prime_voice.engine: calibrated: floor=-77.4 dBFS threshold=-48.0 dBFS
+2026-11-12 21:27:48,910 INFO    prime_voice.engine: utterance (mute, 0.8s speech): از نو
+2026-11-12 21:27:48,910 INFO    prime_voice.engine: reset keyword recognised; starting a new session
+2026-11-12 21:27:50,403 INFO    prime_voice.tts: tts 1.5s for 20 chars -> say-1794506268911.wav
