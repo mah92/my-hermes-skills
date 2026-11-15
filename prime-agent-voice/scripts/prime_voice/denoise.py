@@ -21,6 +21,34 @@ import numpy as np
 log = logging.getLogger("prime_voice.denoise")
 
 
+def _scratch_root() -> str:
+    """Directory for the denoiser's temporary wavs: RAM-backed when the box has it."""
+    for cand in ("/dev/shm", os.environ.get("XDG_RUNTIME_DIR") or ""):
+        if cand and os.path.isdir(cand) and os.access(cand, os.W_OK):
+            return cand
+    return tempfile.gettempdir()
+
+
+def sweep_stale_scratch() -> int:
+    """Remove hush-* scratch dirs left behind by a killed process; returns how many."""
+    removed = 0
+    root = _scratch_root()
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return 0
+    for name in names:
+        if not name.startswith("hush-"):
+            continue
+        path = os.path.join(root, name)
+        try:
+            shutil.rmtree(path)
+            removed += 1
+        except OSError:
+            pass
+    return removed
+
+
 class DenoiseError(RuntimeError):
     """Raised when denoising is mandatory but cannot run."""
 
@@ -77,7 +105,8 @@ class HushDenoiser:
 
         import soundfile as sf
 
-        tmpdir = tempfile.mkdtemp(prefix="hush-")
+        # tmpfs (RAM) when available: utterance audio must not land on the disk at all
+        tmpdir = tempfile.mkdtemp(prefix="hush-", dir=_scratch_root())
         in_wav = os.path.join(tmpdir, "in.wav")
         out_wav = os.path.join(tmpdir, "out.wav")
         try:

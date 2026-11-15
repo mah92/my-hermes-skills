@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import signal
 import subprocess
 import time
 import wave
@@ -101,14 +102,63 @@ class ChatterboxTts:
         return out_path
 
     def play(self, path: str) -> float:
+        """Play one wav, keeping the process handle so it can be paused."""
         cmd = [self.cfg.get("play_cmd") or "paplay"]
         if self.cfg.get("sink"):
             cmd.append(f"--device={self.cfg['sink']}")
         cmd.append(path)
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-        if proc.returncode != 0:
-            raise RuntimeError(f"playback failed: {proc.stderr[-300:]}")
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.PIPE, text=True)
+        self._player = proc
+        self._paused = False
+        try:
+            _, err = proc.communicate(timeout=300)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            raise RuntimeError("playback timed out") from None
+        finally:
+            self._player = None
+            self._paused = False
+        if proc.returncode not in (0, -signal.SIGSTOP if self._paused else 0):
+            if proc.returncode != 0:
+                raise RuntimeError(f"playback failed: {(err or '')[-300:]}")
         return wav_duration(path)
+
+    # --- pause / resume while the user mutes the microphone ---------------
+    def pause(self) -> bool:
+        """Freeze the current playback (SIGSTOP); returns True if it acted."""
+        proc = getattr(self, "_player", None)
+        if proc is None or proc.poll() is not None or getattr(self, "_paused", False):
+            return False
+        try:
+            os.kill(proc.pid, signal.SIGSTOP)
+        except OSError as exc:
+            log.warning("cannot pause playback: %s", exc)
+            return False
+        self._paused = True
+        log.info("playback paused")
+        return True
+
+    def resume(self) -> bool:
+        """Continue a frozen playback (SIGCONT)."""
+        proc = getattr(self, "_player", None)
+        if proc is None or not getattr(self, "_paused", False):
+            return False
+        try:
+            os.kill(proc.pid, signal.SIGCONT)
+        except OSError as exc:
+            log.warning("cannot resume playback: %s", exc)
+            return False
+        self._paused = False
+        log.info("playback resumed")
+        return True
+
+    @property
+    def is_paused(self) -> bool:
+        return bool(getattr(self, "_paused", False))
+
+    _player = None
+    _paused = False
 
     def speak(self, text: str, on_chunk=None) -> list[str]:
         """Synthesize + play sentence by sentence; returns played files."""

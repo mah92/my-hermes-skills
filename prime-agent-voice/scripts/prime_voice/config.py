@@ -81,8 +81,11 @@ class Config:
 
     @classmethod
     def load(cls, path: str | None = None) -> "Config":
-        path = path or os.environ.get("PRIME_VOICE_CONFIG") or str(ROOT / "config.json")
+        explicit = path or os.environ.get("PRIME_VOICE_CONFIG")
+        path = explicit or str(ROOT / "config.json")
         data: dict = {}
+        if explicit and not os.path.exists(path):
+            raise SystemExit(f"[fatal] config file not found: {path}")
         if os.path.exists(path):
             data = json.loads(Path(path).read_text(encoding="utf-8"))
         cfg = cls(raw=_merge(DEFAULTS, data), path=path)
@@ -90,6 +93,15 @@ class Config:
         return cfg
 
     def apply_paths(self) -> None:
+        g = self.raw.setdefault("gallery", {})
+        g.setdefault("enabled", True)
+        g.setdefault("path", "gallery/speakers.json")
+        g.setdefault("threshold", 0.55)
+        g["path"] = _resolve(g["path"])
+        sp = self.raw.setdefault("speaker", {})
+        if sp.get("model"):
+            sp["model"] = _resolve(sp["model"])
+        self.raw.setdefault("prefix", str(ROOT))
         a = self.raw["agent"]
         a["cwd"] = _resolve(a["cwd"])
         a["session_dir"] = _resolve(a["session_dir"])
