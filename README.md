@@ -33,11 +33,12 @@ Composable, lightweight skills for the [Hermes Agent](https://hermes-agent.nousr
 | Book → skill converter | `book-to-skill/` | Convert a book (PDF/EPUB/DOCX/HTML/RTF) into a structured Hermes skill: extract, cut chapters, generate chapters via LLM, security scan. Includes a Python package (`book_to_skill/`) + CLI tools. |
 | Book → LightRAG pipeline | `book-to-lightrag-pipeline/` | Direct document→graph ingest: `kg_add_markdown` takes markdown or a PDF/image OCR'd with Unlimited-OCR (local Gemma as alternative LLM), plus local embeddings, retrieval bake-offs, an OCR-fidelity benchmark and eval-report recipes (incl. Persian RTL PDFs). Served by the `mah92/lightrag-mcp` MCP + `kg-*` CLI (one-venv `install.sh`). |
 | Media helpers | `media/` | YouTube/media download helpers. |
-| Prime Agent on Bale | `prime-agent-bale/` | Long-poll Bale bot bridge for Prime Agent: per-chat sessions, `/model` switching with a model registry, artifact/image delivery, stdlib only. `install.sh`, `run.sh`, `start.sh`, systemd unit, `.env.example`. |
-| Prime Agent voice | `prime-agent-voice/` | Microphone → Shenava-Koochik ASR → Prime Agent → Chatterbox TTS. Closes the utterance on hardware-mute silence (energy gate, adaptive noise floor), USB (ALSA) and Bluetooth (Pulse) capture, `install.sh`, `download-models.sh`, `check.sh`, plugin contract, systemd unit. |
 
 Self-hosted Firecrawl now lives in its own repository:
 `github.com/mah92/hermes-selfhost-firecrawl-skill`.
+
+The Prime Agent skills (bridge, voice gateway, voice gallery, harness notes) live in their own
+repository: `hamgit.ir/ansar/prime-agent-skills`.
 
 ## Installation
 
@@ -76,14 +77,6 @@ my-hermes-skills/
 │   ├── SKILL.md
 │   └── scripts/libgen_article_download.py
 ├── hermes-translation-skill/
-├── prime-agent-bale/
-│   ├── SKILL.md
-│   ├── scripts/ (bridge.py, install.sh, run.sh, start.sh, models.json, systemd/)
-│   └── references/ (bale-api.md)
-├── prime-agent-voice/
-│   ├── SKILL.md
-│   ├── scripts/ (install.sh, download-models.sh, check.sh, prime_voice/)
-│   └── references/ (models.md, troubleshooting.md)
 ├── persian-video-subtitle/
 ├── chinese-video-subtitle/
 ├── chinese-vocab-sheet/
